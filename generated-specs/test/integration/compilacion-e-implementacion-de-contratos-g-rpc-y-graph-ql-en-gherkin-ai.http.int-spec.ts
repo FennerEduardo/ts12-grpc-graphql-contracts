@@ -21,7 +21,8 @@ describe('CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi HTTP appl
   const PAYLOAD: Record<string, unknown> = {};
   const REQUIRED: string[] = [];
   const COMMAND_ROLES: string[] = [];
-  const token = (claims: Record<string, unknown>) => `Bearer ${signJwt({ roles: ROLES, ...claims }, SECRET)}`;
+  // A subject too: the features with @owner give what a caller creates to its `sub`.
+  const token = (claims: Record<string, unknown>) => `Bearer ${signJwt({ sub: 'it-user', roles: ROLES, ...claims }, SECRET)}`;
   const post = (path: string, headers: Record<string, string>, body: unknown = PAYLOAD) =>
     fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
   const get = (path: string, headers: Record<string, string>) => fetch(`${base}${path}`, { headers });
@@ -91,6 +92,7 @@ describe('CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi HTTP appl
     const res = await post(`/api/v1/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai/${randomUUID()}/process_compilacion_e_implementacion_de_contratos_g_rpc_y_graph_ql_en_gherkin_ai`, { authorization: token({ [TENANT_CLAIM]: tenant, roles: [] }) });
     expect(res.status).toBe(403);
   });
+
 
   it('reports liveness and database readiness without a token', async () => {
     expect((await fetch(`${base}/health`)).status).toBe(200);
