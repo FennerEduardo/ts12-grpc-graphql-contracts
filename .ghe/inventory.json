@@ -1,14 +1,14 @@
 {
   "version": "2",
-  "cliVersion": "3.6.0",
+  "cliVersion": "3.7.0",
   "features": {
     "features/non_rest_contracts.feature": {
       "checksum": "01a9d516a9d9070f02bb124a599ca3295bc1461dd69de02636ae59af2ec23999",
       "contracts": {
-        "contracts/non-rest-contracts/ADR-CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi.md": "4e9671131a2f8074e7a6cbcdca8443f428650241e58b7ce658f561c1dd66c83c",
+        "contracts/non-rest-contracts/ADR-CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi.md": "934ee417709b28040eac04a61b9f726c36e13f4b5ce0cd1036b5999d9ccf9385",
         "contracts/non-rest-contracts/openapi.json": "b819710c71dd5b65ce839faa3028d9e66c7bb64e4689a221ab02d715f8abe312",
         "openapi.json": "0ce2694ad8654b113527af10577d4cedca57433a61cd6f4d3018d801fa8ec6ba",
-        "contracts.ts": "61b890fad5caa49543b0ffc3450b7326d8807367ab57a87b0ae0f77a3e8cf593",
+        "contracts.ts": "7751754073f086eca25809c30d86729570f2f4ca2d22b3a4285e3378cfe7c684",
         "contracts/non-rest-contracts/asyncapi.json": "c57dddb35260fe01a7f5d0d59e9f377d250aadd29d4c8e930e145a59ae824887",
         "asyncapi.json": "d4aa7275192deff8d5258208ce2691278a0ac8a18bd2740a7308d600c8dedffa",
         "contracts/buf.yaml": "bda68586bbdf808b33c348d4c11029efaedf23a94b5e078208337606e24cd1ce",
@@ -36,9 +36,9 @@
     {
       "filePath": "ADR-001-architecture-decisions.md",
       "type": "other",
-      "checksum": "4e9671131a2f8074e7a6cbcdca8443f428650241e58b7ce658f561c1dd66c83c",
+      "checksum": "934ee417709b28040eac04a61b9f726c36e13f4b5ce0cd1036b5999d9ccf9385",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-10-25T05:38:20.697Z"
+      "generatedAt": "2026-12-01T23:27:54.899Z"
     },
     {
       "filePath": "asyncapi.json",
@@ -50,9 +50,9 @@
     {
       "filePath": "contracts.ts",
       "type": "contract",
-      "checksum": "61b890fad5caa49543b0ffc3450b7326d8807367ab57a87b0ae0f77a3e8cf593",
+      "checksum": "7751754073f086eca25809c30d86729570f2f4ca2d22b3a4285e3378cfe7c684",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-11-28T09:47:44.158Z"
+      "generatedAt": "2026-12-01T23:27:54.899Z"
     },
     {
       "filePath": "contracts/buf.yaml",
@@ -71,9 +71,9 @@
     {
       "filePath": "contracts/non-rest-contracts/ADR-CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi.md",
       "type": "other",
-      "checksum": "4e9671131a2f8074e7a6cbcdca8443f428650241e58b7ce658f561c1dd66c83c",
+      "checksum": "934ee417709b28040eac04a61b9f726c36e13f4b5ce0cd1036b5999d9ccf9385",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-10-25T05:38:20.697Z"
+      "generatedAt": "2026-12-01T23:27:54.899Z"
     },
     {
       "filePath": "contracts/non-rest-contracts/asyncapi.json",
@@ -113,16 +113,16 @@
     {
       "filePath": "docker-compose.yml",
       "type": "config",
-      "checksum": "99af2136638d763b5b1cdfe469ee251e0a37e358d7900cc8656d6bdf7441ef8d",
+      "checksum": "26bb424cbb866384a3410eff9ba10ce48aa7f1bb41bda4e35ed6d28d31b37878",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-11-03T13:48:58.798Z"
+      "generatedAt": "2026-12-01T23:27:54.899Z"
     },
     {
       "filePath": "Dockerfile",
       "type": "test",
-      "checksum": "ee4ab0da1eef85e8a03bfda1172eae71a3483c61570b2becb026289f0bac88f2",
+      "checksum": "0ac2d2526508f4420bc0342216212efe53888fc70e4824a5f768c20d263b635f",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-10-25T05:38:20.697Z"
+      "generatedAt": "2026-12-01T23:27:54.899Z"
     },
     {
       "filePath": "features/non_rest_contracts.feature",
@@ -253,9 +253,9 @@
     {
       "filePath": "src/http/problem.ts",
       "type": "test",
-      "checksum": "d2f6bf753cb80ca679f7980fd16ab49c8d6744357e46befee0f04871aabe0b9d",
+      "checksum": "55cf11a8edaa4decebe93c346c18449ad2c7714e5362c70cf3f7daba60fb89e4",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-11-28T09:47:44.158Z"
+      "generatedAt": "2026-12-01T23:27:54.899Z"
     },
     {
       "filePath": "src/infrastructure/multitenancy/tenant.storage.ts",

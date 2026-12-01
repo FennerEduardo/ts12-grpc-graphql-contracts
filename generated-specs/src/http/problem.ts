@@ -6,7 +6,7 @@ export const ERROR_STYLE = "legacy" as 'problem' | 'legacy';
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 const TYPE_BASE = "";
 const TITLES: Record<number, string> = {"400":"Bad Request","401":"Unauthorized","403":"Forbidden","404":"Not Found","409":"Conflict","412":"Precondition Failed","422":"Unprocessable Content","428":"Precondition Required","429":"Too Many Requests","500":"Internal Server Error","502":"Bad Gateway","503":"Service Unavailable","504":"Gateway Timeout"};
-const DEFAULT_CODES: Record<number, string> = {"400":"BAD_REQUEST","401":"UNAUTHENTICATED","403":"FORBIDDEN","404":"NOT_FOUND","409":"CONFLICT","422":"DOMAIN_RULE","429":"RATE_LIMITED","500":"INTERNAL","502":"UPSTREAM_ERROR","503":"UNAVAILABLE","504":"UPSTREAM_TIMEOUT"};
+const DEFAULT_CODES: Record<number, string> = {"400":"BAD_REQUEST","401":"UNAUTHENTICATED","403":"FORBIDDEN","404":"NOT_FOUND","409":"CONFLICT","412":"PRECONDITION_FAILED","422":"DOMAIN_RULE","428":"PRECONDITION_REQUIRED","429":"RATE_LIMITED","500":"INTERNAL","502":"UPSTREAM_ERROR","503":"UNAVAILABLE","504":"UPSTREAM_TIMEOUT"};
 
 export interface ErrorOptions {
   /** Stable code (VALIDATION, DOMAIN_RULE, NOT_FOUND, ...); by default the one of the status. */

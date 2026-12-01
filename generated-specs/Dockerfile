@@ -3,7 +3,7 @@
 # Configure it with environment variables only: DATABASE_URL, AMQP_URL, JWT_SECRET, OTEL_EXPORTER_OTLP_ENDPOINT.
 # Listens on 3000; probes: liveness /health, readiness /health/ready.
 
-FROM node:24-bookworm AS build
+FROM node:26-bookworm AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm install --no-audit --no-fund --loglevel=error
@@ -12,7 +12,7 @@ COPY . .
 RUN DATABASE_URL=${DATABASE_URL:-postgresql://build:build@localhost:5432/build} npx prisma generate
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
