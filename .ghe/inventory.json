@@ -6,8 +6,8 @@
       "checksum": "01a9d516a9d9070f02bb124a599ca3295bc1461dd69de02636ae59af2ec23999",
       "contracts": {
         "contracts/non-rest-contracts/ADR-CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi.md": "934ee417709b28040eac04a61b9f726c36e13f4b5ce0cd1036b5999d9ccf9385",
-        "contracts/non-rest-contracts/openapi.json": "b819710c71dd5b65ce839faa3028d9e66c7bb64e4689a221ab02d715f8abe312",
-        "openapi.json": "0ce2694ad8654b113527af10577d4cedca57433a61cd6f4d3018d801fa8ec6ba",
+        "contracts/non-rest-contracts/openapi.json": "bfc825ad98815512cec734a6fe75f126d35f6ffa5110e5c3f41b43d11d595017",
+        "openapi.json": "99daeba5237ad7a818dab33473ad1b929091ac1ac61bade2833f50c64367a050",
         "contracts.ts": "7751754073f086eca25809c30d86729570f2f4ca2d22b3a4285e3378cfe7c684",
         "contracts/non-rest-contracts/asyncapi.json": "c57dddb35260fe01a7f5d0d59e9f377d250aadd29d4c8e930e145a59ae824887",
         "asyncapi.json": "d4aa7275192deff8d5258208ce2691278a0ac8a18bd2740a7308d600c8dedffa",
@@ -85,9 +85,9 @@
     {
       "filePath": "contracts/non-rest-contracts/openapi.json",
       "type": "openapi",
-      "checksum": "b819710c71dd5b65ce839faa3028d9e66c7bb64e4689a221ab02d715f8abe312",
+      "checksum": "bfc825ad98815512cec734a6fe75f126d35f6ffa5110e5c3f41b43d11d595017",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-11-28T09:47:44.158Z"
+      "generatedAt": "2026-12-08T06:47:30.665Z"
     },
     {
       "filePath": "contracts/proto/compilacion_e_implementacion_de_contratos_g_rpc_y_graph_ql_en_gherkin_ai/v1/compilacion_e_implementacion_de_contratos_g_rpc_y_graph_ql_en_gherkin_ai.proto",
@@ -155,9 +155,9 @@
     {
       "filePath": "openapi.json",
       "type": "openapi",
-      "checksum": "0ce2694ad8654b113527af10577d4cedca57433a61cd6f4d3018d801fa8ec6ba",
+      "checksum": "99daeba5237ad7a818dab33473ad1b929091ac1ac61bade2833f50c64367a050",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-11-28T09:47:44.158Z"
+      "generatedAt": "2026-12-08T06:47:30.665Z"
     },
     {
       "filePath": "package.json",
