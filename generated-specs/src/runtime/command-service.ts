@@ -1,11 +1,10 @@
 import { pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
-import bcrypt from 'bcryptjs';
 import { SpanKind, SpanStatusCode, metrics, trace, type Counter, type Histogram } from '@opentelemetry/api';
 import type { Pool } from 'pg';
 import { DomainValidationError } from '../compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai/domain/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai.aggregate';
 import { CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiAggregate, type CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiCommand, type CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiState } from '../compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai/domain/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai.aggregate';
-import { CONTRACTS, authorize, isSensitive, normalizeMoney, validate, type Caller } from './contract';
-import { ForbiddenError, NotFoundError, masked, ownerScope } from './contract';
+import { CONTRACTS, NotFoundError, authorize, isSensitive, normalizeMoney, validate, type Caller } from './contract';
+import { ForbiddenError, masked, ownerScope } from './contract';
 import { schemaName } from './schema';
 import { contextFrom, traceparentOf, tracer } from './telemetry';
 
@@ -140,6 +139,8 @@ export class CommandService {
     const aggregateType = req.aggregateType ?? DEFAULT_AGGREGATE;
     const kind = AGGREGATES[aggregateType];
     if (!kind) throw new DomainValidationError(`Unknown aggregate type ${aggregateType}`);
+    // 3.8.0 S-07: an Idempotency-Key replays only the same command on the same aggregate.
+    if (req.idempotencyKey) req = { ...req, idempotencyKey: `${aggregateType}|${req.aggregateId}|${req.command}|${req.idempotencyKey}` };
     const op = CONTRACTS[aggregateType]?.commands[req.command];
     if (req.caller) authorize(op, req.caller, `${aggregateType}.${req.command}`);
     // Fields starting with _ belong to the service (the identity's password hash): a command never writes them.
@@ -173,7 +174,8 @@ export class CommandService {
         ? kind.restore(req.aggregateId, String(rows[0].state), Number(rows[0].version))
         : kind.create(req.aggregateId);
       const handler = kind.commands[req.command];
-      if (!handler) throw new DomainValidationError(`Unknown command ${req.command}`);
+      // 3.8.0 S-05: a command the aggregate does not declare is not there (404), not a broken rule (422).
+      if (!handler) throw new NotFoundError(`Unknown command ${req.command}`);
       // Secrets (a password, a reset token) are validated, never stored: not in the read model, not in the event.
       const stored = Object.fromEntries(Object.entries(payload).filter(([k]) => !SECRET.test(k) && !isSensitive(aggregateType, k)));
       const event = handler(aggregate, { id: req.aggregateId, payload: stored });
@@ -298,109 +300,3 @@ export function verifyPassword(password: string, stored: unknown): boolean {
 
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(',').map(s => s.trim()).filter(Boolean) : []);
 
-/**
- * Accounts of the identity service: users are aggregates of type User in the same tables (the reads list them; the
- * password hash is a field of its own, never returned). Registration, sign-in and roles.
- */
-export class AccountService {
-  private readonly s: string;
-
-  constructor(private readonly pool: Pool, schema = 'public') {
-    this.s = schemaName(schema);
-  }
-
-  private async find(tenantId: string, email: string): Promise<{ id: string; data: Record<string, unknown> } | undefined> {
-    const { rows } = await this.pool.query(`SELECT id, data FROM ${this.s}.ghk_aggregates WHERE tenant_id = $1 AND aggregate_type = 'User' AND NOT deleted AND lower(data::jsonb ->> 'email') = lower($2)`, [tenantId, email]);
-    return rows[0] ? { id: rows[0].id, data: parseData(rows[0].data) } : undefined;
-  }
-
-  private account(tenantId: string, id: string, data: Record<string, unknown>): Account {
-    return { id, tenantId, email: String(data.email), ...(data.name ? { name: String(data.name) } : {}), roles: list(data.roles), permissions: list(data.permissions) };
-  }
-
-  /** Creates a user (409 when the email is taken in the tenant). New users get GHK_DEFAULT_ROLES. */
-  async register(tenantId: string, input: Record<string, unknown>, roles = list(process.env.GHK_DEFAULT_ROLES)): Promise<Account> {
-    const email = String(input.email ?? '').trim();
-    const password = String(input.password ?? '');
-    const errors: string[] = [];
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email must be a valid email');
-    if (password.length < 8) errors.push('password must be at least 8');
-    if (errors.length) throw new DomainValidationError(errors.join('; '));
-    if (await this.find(tenantId, email)) throw new ConflictError(`${email} is already registered`);
-    const id = randomUUID();
-    const profile = Object.fromEntries(Object.entries(input).filter(([k]) => !k.startsWith('_') && !['password', 'password_confirmation', 'roles', 'permissions', 'tenant'].includes(k)));
-    const data = { ...profile, email, roles, permissions: [] as string[], _password: hashPassword(password) };
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(`INSERT INTO ${this.s}.ghk_aggregates (tenant_id, aggregate_type, id, state, version, data) VALUES ($1, 'User', $2, 'ACTIVE', 1, $3)`, [tenantId, id, JSON.stringify(data)]);
-      await client.query(`INSERT INTO ${this.s}.ghk_outbox (id, tenant_id, aggregate_id, event_type, payload) VALUES ($1, $2, $3, 'UserRegistered', $4)`, [randomUUID(), tenantId, id, JSON.stringify({ type: 'UserRegistered', aggregateId: id, version: 1, payload: { email, roles } })]);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
-    return this.account(tenantId, id, data);
-  }
-
-  /**
-   * The account of valid credentials, else undefined. A bcrypt hash imported from the monolith (Laravel, Rails,
-   * Devise: `$2y$`, `$2a$`, `$2b$`) is accepted once and replaced by the service's own PBKDF2 hash.
-   */
-  async authenticate(tenantId: string, email: string, password: string): Promise<Account | undefined> {
-    const user = await this.find(tenantId, email);
-    if (!user) return undefined;
-    const stored = String(user.data._password ?? '');
-    if (/^\$2[aby]\$/.test(stored)) {
-      if (!bcrypt.compareSync(password, stored.replace(/^\$2y\$/, '$2a$'))) return undefined;
-      await this.pool.query(`UPDATE ${this.s}.ghk_aggregates SET data = jsonb_set(data::jsonb, '{_password}', to_jsonb($3::text))::text WHERE tenant_id = $1 AND aggregate_type = 'User' AND id = $2`, [tenantId, user.id, hashPassword(password)]);
-      return this.account(tenantId, user.id, user.data);
-    }
-    return verifyPassword(password, stored) ? this.account(tenantId, user.id, user.data) : undefined;
-  }
-
-  /**
-   * The users of the monolith, with the hash they have (`password_hash`: bcrypt or this service's PBKDF2) or a password,
-   * their roles and their old id (`id`, kept as legacy_id: what the role aggregates and the reads of other services name).
-   * An email already registered in the tenant is skipped.
-   */
-  async importUsers(tenantId: string, users: Record<string, unknown>[]): Promise<{ imported: number; skipped: string[] }> {
-    let imported = 0;
-    const skipped: string[] = [];
-    for (const u of users) {
-      const email = String(u.email ?? '').trim();
-      const hash = String(u.password_hash ?? u.passwordHash ?? '') || (u.password ? hashPassword(String(u.password)) : '');
-      if (!email || !hash || (await this.find(tenantId, email))) { skipped.push(email || '(no email)'); continue; }
-      const profile = Object.fromEntries(Object.entries(u).filter(([k]) => !k.startsWith('_') && !['id', 'password', 'password_hash', 'passwordHash', 'roles', 'permissions'].includes(k)));
-      const data = { ...profile, email, roles: list(u.roles), permissions: list(u.permissions), ...(u.id !== undefined ? { legacy_id: String(u.id) } : {}), _password: hash };
-      await this.pool.query(`INSERT INTO ${this.s}.ghk_aggregates (tenant_id, aggregate_type, id, state, version, data) VALUES ($1, 'User', $2, 'ACTIVE', 1, $3)`, [tenantId, randomUUID(), JSON.stringify(data)]);
-      imported++;
-    }
-    return { imported, skipped };
-  }
-
-  /** Replaces a user's roles and permissions (undefined when the user does not exist in the tenant). */
-  async grant(tenantId: string, userId: string, roles: string[], permissions: string[] = []): Promise<Account | undefined> {
-    const { rows } = await this.pool.query(
-      `UPDATE ${this.s}.ghk_aggregates SET data = (data::jsonb || jsonb_build_object('roles', $3::jsonb, 'permissions', $4::jsonb))::text, version = version + 1, updated_at = now()
-       WHERE tenant_id = $1 AND aggregate_type = 'User' AND id = $2 AND NOT deleted RETURNING id, data`,
-      [tenantId, userId, JSON.stringify(roles), JSON.stringify(permissions)]
-    );
-    return rows[0] ? this.account(tenantId, rows[0].id, parseData(rows[0].data)) : undefined;
-  }
-
-  /** GHK_ADMIN_EMAIL / GHK_ADMIN_PASSWORD: the first administrator, with GHK_ADMIN_ROLES (default admin). Idempotent. */
-  async bootstrapAdmin(env: NodeJS.ProcessEnv = process.env): Promise<void> {
-    if (!env.GHK_ADMIN_EMAIL || !env.GHK_ADMIN_PASSWORD) return;
-    const tenant = env.GHK_DEFAULT_TENANT || 'default';
-    const roles = list(env.GHK_ADMIN_ROLES || 'admin');
-    const existing = await this.find(tenant, env.GHK_ADMIN_EMAIL);
-    if (existing) {
-      await this.grant(tenant, existing.id, [...new Set([...list(existing.data.roles), ...roles])], list(existing.data.permissions));
-      return;
-    }
-    await this.register(tenant, { email: env.GHK_ADMIN_EMAIL, password: env.GHK_ADMIN_PASSWORD, name: 'Administrator' }, roles);
-  }
-}

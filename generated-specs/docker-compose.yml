@@ -1,4 +1,4 @@
-version: '3.8'
+name: graphql-grpc-domain-contracts
 
 services:
   # Host Environment SDK Isolation Sandbox

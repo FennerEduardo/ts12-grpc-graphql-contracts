@@ -61,9 +61,9 @@ describe('CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi HTTP appl
     expect(rows).toEqual([{ tenant_id: tenant }]);
   });
 
-  it('maps domain validation errors to 422', async () => {
+  it('answers 404 to a command the feature does not declare', async () => {
     const res = await post(`/api/v1/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai/${randomUUID()}/no_such_command`, { authorization: token({ [TENANT_CLAIM]: tenant }) });
-    expect(res.status).toBe(422);
+    expect(res.status).toBe(404);
   });
 
   it('reads back what the commands wrote, for the token tenant only', async () => {

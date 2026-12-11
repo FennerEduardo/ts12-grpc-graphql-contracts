@@ -92,7 +92,7 @@ describe('CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi runtime (
       const { resourceMetrics } = await reader.collect();
       const all = resourceMetrics.scopeMetrics.flatMap(s => s.metrics);
       const outcomes = all.find(x => x.descriptor.name === 'ghk.commands')?.dataPoints.map(p => p.attributes.outcome) ?? [];
-      expect(outcomes).toEqual(expect.arrayContaining(['created', 'rejected']));
+      expect(outcomes).toEqual(expect.arrayContaining(['created', 'not_found']));
       expect(all.some(x => x.descriptor.name === 'ghk.command.duration' && x.descriptor.unit === 's')).toBe(true);
     } finally {
       metrics.disable();
