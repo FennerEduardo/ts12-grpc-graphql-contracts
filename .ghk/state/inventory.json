@@ -1,4 +1,5 @@
 {
+  "$schema": "https://unpkg.com/gherkin-ai@3.8/schemas/state/inventory.schema.json",
   "version": "2",
   "cliVersion": "3.8.0",
   "features": {
@@ -22,9 +23,9 @@
     {
       "filePath": ".dockerignore",
       "type": "test",
-      "checksum": "24a2d166089e691663ae1f8440d87dcff0d08b861e09b4becd5d1c8d048c8fae",
+      "checksum": "3fdcf0bac93d478fd1de4f893fbd3e6d61935d5a4e0bbe39232f6f5c0d83e34c",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-10-25T05:38:20.697Z"
+      "generatedAt": "2026-12-16T03:44:26.873Z"
     },
     {
       "filePath": ".env.example",
@@ -176,9 +177,9 @@
     {
       "filePath": "prompts/non-rest-contracts/brief.md",
       "type": "prompt",
-      "checksum": "0eba86184c56ae90d0abbb4c31994e864ae8b6146bd2b0a4b26913d53d89b2f5",
+      "checksum": "b3e53006104bf6054c00776b06763aaa34867f18dcaa29c532475fce5d72203b",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-11T01:42:50.070Z"
+      "generatedAt": "2026-12-16T03:44:26.873Z"
     },
     {
       "filePath": "seed.sql",
@@ -379,9 +380,16 @@
     {
       "filePath": "test/steps/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai.steps.ts",
       "type": "test",
-      "checksum": "9c4b24b05a80cd3b6f0dd2ac7a2924c771840dec80300eed69a066d887d17d82",
+      "checksum": "7e9b9faf42d3a39f93f5e40386a880089d81a8a97428242c9500e98a9c4cc3d9",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-10-25T05:38:20.697Z"
+      "generatedAt": "2026-12-16T03:44:26.873Z"
+    },
+    {
+      "filePath": "test/steps/ghk-api.ts",
+      "type": "test",
+      "checksum": "11804db5f5dc457f9ce13004e3d388297507036ba8d60db68c6b1ad358c4aa77",
+      "feature": "features/non_rest_contracts.feature",
+      "generatedAt": "2026-12-16T03:44:26.873Z"
     },
     {
       "filePath": "tsconfig.build.json",
