@@ -5,6 +5,8 @@ import { DEFAULT_TOPOLOGY, brokerConfigured, connectBroker, type Broker } from '
 import { OutboxRelay } from './outbox-relay';
 import { migrate, pgConnectionString } from './schema';
 import { InboxConsumer, type MessageHandler } from './inbox-consumer';
+import { CommandService } from './command-service';
+import { startScheduler } from './scheduler';
 
 export const PG_POOL = Symbol('PG_POOL');
 export const EVENT_HANDLERS = Symbol('EVENT_HANDLERS');
@@ -23,10 +25,13 @@ export class RuntimeWorker implements OnApplicationBootstrap, OnApplicationShutd
   private broker?: Broker;
   private timer?: NodeJS.Timeout;
   private consumer?: InboxConsumer;
+  private stopScheduler?: () => void;
 
   constructor(@Inject(PG_POOL) private readonly pool: Pool, @Inject(EVENT_HANDLERS) private readonly handlers: EventHandlers) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    // Scheduled commands of the features (scheduler.ts); GHK_SCHEDULER=false turns them off.
+    this.stopScheduler = startScheduler(new CommandService(this.pool));
     if (!brokerConfigured()) {
       this.logger.warn('No event broker is configured (AMQP_URL, PUBSUB_PROJECT_ID or SERVICEBUS_*): outbox events are stored but not published.');
       return;
@@ -55,6 +60,7 @@ export class RuntimeWorker implements OnApplicationBootstrap, OnApplicationShutd
 
   async onApplicationShutdown(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
+    this.stopScheduler?.();
     await this.consumer?.stop().catch(() => undefined);
     await this.broker?.close().catch(() => undefined);
     await this.pool.end().catch(() => undefined);

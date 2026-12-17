@@ -8,14 +8,50 @@ type Actor = 'owner' | 'other' | 'no-access';
 type Access = { roles: string[]; permissions: string[] };
 interface Sent { route: string; command: string; body: Record<string, unknown>; key: string; actor: Actor }
 interface Answer { status: number; body: any }
-interface State { aggregateId: string; actor: Actor; last?: Sent; answers: Answer[]; written?: Record<string, unknown> }
+interface State { aggregateId: string; actor: Actor; last?: Sent; answers: Answer[]; written?: Record<string, unknown>; ids: Record<string, unknown> }
+interface Target { method: string; path: string }
+
+/** An adopted app (ghk adopt): its base URL, and its own route of each command and read by kernel route. */
+let BASE_URL = '';
+const COMMANDS: Record<string, Target> = {};
+const READS: Record<string, Target> = {};
+const key = (route: string, name: string) => `${route} ${name.replace(/[^A-Za-z0-9]/g, '').toLowerCase()}`;
+const target = (spec: string): Target => {
+  const [method, ...rest] = spec.trim().split(/\s+/);
+  return { method: method.toUpperCase(), path: rest.join(' ') };
+};
+
+export function configure(o: { baseUrl?: string; route: string; commands?: Record<string, string>; read?: string }): void {
+  if (o.baseUrl) BASE_URL = o.baseUrl;
+  for (const [name, spec] of Object.entries(o.commands ?? {})) COMMANDS[key(o.route, name)] = target(spec);
+  if (o.read) READS[o.route] = target(o.read);
+}
+
+const baseUrl = (): string => (process.env.GHK_BASE_URL || BASE_URL).replace(/\/+$/, '');
 
 /** The kernel steps run when the service's URL is known; without it they are pending. */
-export const ready = (): boolean => Boolean(process.env.GHK_BASE_URL);
+export const ready = (): boolean => Boolean(baseUrl());
 
 function state(world: object): State {
   const w = world as { ghk?: State };
-  return (w.ghk ??= { aggregateId: randomUUID(), actor: 'owner', answers: [] });
+  return (w.ghk ??= { aggregateId: randomUUID(), actor: 'owner', answers: [], ids: {} });
+}
+
+/** A route of the app with its parameters: from the body, then the ids earlier answers returned, then the aggregate. */
+function fill(path: string, s: State, body: Record<string, unknown> = {}): string {
+  return path.replace(/\{([^}]+)\}|:([A-Za-z_]\w*)/g, (_m, a?: string, b?: string) => {
+    const name = (a ?? b)!;
+    const v = body[name] ?? s.ids[name] ?? s.ids.id ?? s.aggregateId;
+    return encodeURIComponent(String(v));
+  });
+}
+
+/** Ids an answer returns (`id`, `enrollmentId`…), for the routes of the next requests. */
+function remember(s: State, a: Answer): void {
+  if (a.status < 200 || a.status >= 300 || !a.body || typeof a.body !== 'object') return;
+  for (const [k, v] of Object.entries(a.body as Record<string, unknown>)) {
+    if (/(^id$|Id$|_id$)/.test(k) && (typeof v === 'string' || typeof v === 'number')) s.ids[k] = v;
+  }
 }
 
 const b64 = (v: string | Buffer) => Buffer.from(v).toString('base64url');
@@ -32,8 +68,8 @@ function token(actor: Actor, access: Access): string {
   return `${unsigned}.${createHmac('sha256', process.env.JWT_SECRET ?? '').update(unsigned).digest('base64url')}`;
 }
 
-async function call(method: 'GET' | 'POST', path: string, actor: Actor, access: Access, body?: unknown, key?: string): Promise<Answer> {
-  const res = await fetch(new URL(path, process.env.GHK_BASE_URL), {
+async function call(method: string, path: string, actor: Actor, access: Access, body?: unknown, key?: string): Promise<Answer> {
+  const res = await fetch(baseUrl() + path, {
     method,
     headers: { authorization: `Bearer ${token(actor, access)}`, ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { 'idempotency-key': key } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {})
@@ -55,15 +91,38 @@ export async function command(world: object, route: string, name: string, body: 
   const sent: Sent = { route, command: name, body, key: randomUUID(), actor: s.actor };
   s.last = sent;
   s.written = body;
-  s.answers.push(await call('POST', `${route}/${encodeURIComponent(s.aggregateId)}/${name}`, sent.actor, access, body, sent.key));
+  await send(s, sent, access);
+}
+
+/** A command: to the app's own route when it was adopted, else to the kernel's. */
+async function send(s: State, sent: Sent, access: Access): Promise<void> {
+  const own = COMMANDS[key(sent.route, sent.command)];
+  const answer = own
+    ? await call(own.method, fill(own.path, s, sent.body), sent.actor, access, sent.body, sent.key)
+    : await call('POST', `${sent.route}/${encodeURIComponent(s.aggregateId)}/${sent.command}`, sent.actor, access, sent.body, sent.key);
+  remember(s, answer);
+  s.answers.push(answer);
 }
 
 /** The previous request again with the same Idempotency-Key (one with a valid body first, if none was sent). */
 export async function repeat(world: object, route: string, name: string, sample: Record<string, unknown>, access: Access): Promise<void> {
   const s = state(world);
   if (!s.last) await command(world, route, name, sample, access);
-  const sent = s.last!;
-  s.answers.push(await call('POST', `${sent.route}/${encodeURIComponent(s.aggregateId)}/${sent.command}`, sent.actor, access, sent.body, sent.key));
+  await send(s, s.last!, access);
+}
+
+/** The previous request's Idempotency-Key with another body: `change` merged into its body (3.8.0 PD-02). */
+export async function repeatChanged(world: object, route: string, name: string, sample: Record<string, unknown>, change: Record<string, unknown>, access: Access): Promise<void> {
+  const s = state(world);
+  if (!s.last) await command(world, route, name, sample, access);
+  await send(s, { ...s.last!, body: { ...s.last!.body, ...change } }, access);
+}
+
+/** The last answer refused an Idempotency-Key used with another body: 422 IDEMPOTENCY_KEY_REUSED. */
+export function expectKeyReused(world: object): void {
+  const a = last(state(world));
+  const reused = a.body?.code === 'IDEMPOTENCY_KEY_REUSED' || a.body?.status === 'key-reused';
+  assert.ok(a.status === 422 && reused, `Expected 422 IDEMPOTENCY_KEY_REUSED, got ${a.status}: ${JSON.stringify(a.body)}`);
 }
 
 export function withoutAccess(world: object): void {
@@ -72,7 +131,8 @@ export function withoutAccess(world: object): void {
 
 export async function read(world: object, route: string, access: Access, actor?: Actor): Promise<void> {
   const s = state(world);
-  s.answers.push(await call('GET', `${route}/${encodeURIComponent(s.aggregateId)}`, actor ?? s.actor, access));
+  const own = READS[route];
+  s.answers.push(await call('GET', own ? fill(own.path, s) : `${route}/${encodeURIComponent(s.aggregateId)}`, actor ?? s.actor, access));
 }
 
 export function expectStatus(world: object, expected: 'success' | number): void {

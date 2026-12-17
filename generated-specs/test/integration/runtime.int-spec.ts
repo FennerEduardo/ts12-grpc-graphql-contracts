@@ -123,6 +123,14 @@ describe('CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi runtime (
     for (const r of results) expect(r).toMatchObject({ eventType: EVENT, version: 1 });
   });
 
+  it('IT2b the same idempotency key with another body is refused, not replayed (PD-02)', async () => {
+    const service = new CommandService(pool, schema);
+    await service.handle({ tenantId: 't1', aggregateId: 'agg-r', command: COMMAND, payload: PAYLOAD, idempotencyKey: 'key-r' });
+    expect(await service.handle({ tenantId: 't1', aggregateId: 'agg-r', command: COMMAND, payload: { ...PAYLOAD }, idempotencyKey: 'key-r' })).toMatchObject({ status: 'replayed' });
+    expect(await service.handle({ tenantId: 't1', aggregateId: 'agg-r', command: COMMAND, payload: { ...PAYLOAD, ghk_probe: 'another body' }, idempotencyKey: 'key-r' })).toMatchObject({ status: 'key-reused' });
+    expect(await count('ghk_outbox', 'aggregate_id = $1', ['agg-r'])).toBe(1);
+  });
+
   it('IT3 two concurrent relays publish every outbox event exactly once', async () => {
     const service = new CommandService(pool, schema);
     for (let i = 0; i < 20; i++) await service.handle({ tenantId: 't1', aggregateId: `agg-${i}`, command: COMMAND, payload: PAYLOAD });

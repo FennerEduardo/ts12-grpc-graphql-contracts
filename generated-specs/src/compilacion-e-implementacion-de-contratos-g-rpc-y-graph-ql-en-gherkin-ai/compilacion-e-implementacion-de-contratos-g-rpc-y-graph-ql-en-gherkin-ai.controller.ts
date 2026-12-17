@@ -5,7 +5,7 @@ import { DomainValidationError } from './domain/compilacion-e-implementacion-de-
 import { JwtTenantGuard, OptionalJwtTenantGuard } from '../auth/jwt-tenant.guard';
 import { ERROR_STYLE } from '../http/problem';
 
-const STATUS = { created: HttpStatus.ACCEPTED, replayed: HttpStatus.OK, 'in-progress': HttpStatus.CONFLICT } as const;
+const STATUS = { created: HttpStatus.ACCEPTED, replayed: HttpStatus.OK, 'in-progress': HttpStatus.CONFLICT, 'key-reused': HttpStatus.UNPROCESSABLE_ENTITY } as const;
 
 type AuthenticatedRequest = { tenantId: string; caller?: Caller };
 
@@ -77,6 +77,10 @@ export class CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiControl
     // RFC 9457: a request still in progress is a problem, not a command result.
     if (result.status === 'in-progress' && ERROR_STYLE === 'problem') {
       throw new HttpException({ statusCode: 409, message: 'A request with this Idempotency-Key is still in progress', code: 'IDEMPOTENCY_IN_PROGRESS' }, HttpStatus.CONFLICT);
+    }
+    // 3.8.0 PD-02: the same Idempotency-Key with another body.
+    if (result.status === 'key-reused' && ERROR_STYLE === 'problem') {
+      throw new HttpException({ statusCode: 422, message: 'This Idempotency-Key was used with another request body', code: 'IDEMPOTENCY_KEY_REUSED' }, HttpStatus.UNPROCESSABLE_ENTITY);
     }
     res.status(STATUS[result.status]);
     return result;

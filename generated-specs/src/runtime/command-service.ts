@@ -1,10 +1,10 @@
-import { pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
+import { createHash, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { SpanKind, SpanStatusCode, metrics, trace, type Counter, type Histogram } from '@opentelemetry/api';
 import type { Pool } from 'pg';
 import { DomainValidationError } from '../compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai/domain/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai.aggregate';
 import { CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiAggregate, type CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiCommand, type CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAiState } from '../compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai/domain/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai.aggregate';
 import { CONTRACTS, NotFoundError, authorize, isSensitive, normalizeMoney, validate, type Caller } from './contract';
-import { ForbiddenError, masked, ownerScope } from './contract';
+import { ForbiddenError, PayloadValidationError, masked, ownerScope } from './contract';
 import { schemaName } from './schema';
 import { contextFrom, traceparentOf, tracer } from './telemetry';
 
@@ -93,8 +93,18 @@ const parseData = (text: unknown): Record<string, unknown> => {
   }
 };
 
+/**
+ * 3.8.0 PD-02: the fingerprint of a command's body (keys sorted), kept with its Idempotency-Key. The same key with
+ * another body is refused (key-reused, 422 IDEMPOTENCY_KEY_REUSED) instead of answering the first request's result.
+ */
+export function bodyFingerprint(payload: Record<string, unknown>): string {
+  const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical((v as Record<string, unknown>)[k])])) : v;
+  return createHash('sha256').update(JSON.stringify(canonical(payload))).digest('hex').slice(0, 32);
+}
+
 export interface CommandResult {
-  status: 'created' | 'replayed' | 'in-progress';
+  status: 'created' | 'replayed' | 'in-progress' | 'key-reused';
   aggregateId: string;
   eventType?: string;
   version?: number;
@@ -157,13 +167,18 @@ export class CommandService {
     try {
       await client.query('BEGIN');
       if (req.idempotencyKey) {
+        // 3.8.0 PD-02: the body's fingerprint goes in a row of its own (<key>#body), so the stored response keeps its shape.
+        const body = bodyFingerprint(payload);
         const claim = await client.query(`INSERT INTO ${this.s}.ghk_idempotency (tenant_id, key, status) VALUES ($1, $2, 'PROCESSING') ON CONFLICT DO NOTHING`, [req.tenantId, req.idempotencyKey]);
         if (claim.rowCount === 0) {
           const { rows } = await client.query(`SELECT status, response FROM ${this.s}.ghk_idempotency WHERE tenant_id = $1 AND key = $2`, [req.tenantId, req.idempotencyKey]);
+          const seen = await client.query(`SELECT status, response FROM ${this.s}.ghk_idempotency WHERE tenant_id = $1 AND key = $2`, [req.tenantId, `${req.idempotencyKey}#body`]);
           await client.query('COMMIT');
+          if (seen.rows[0] && seen.rows[0].status !== body) return { status: 'key-reused', aggregateId: req.aggregateId };
           if (rows[0]?.status === 'COMPLETED') return { ...(JSON.parse(rows[0].response) as CommandResult), status: 'replayed' };
           return { status: 'in-progress', aggregateId: req.aggregateId };
         }
+        await client.query(`INSERT INTO ${this.s}.ghk_idempotency (tenant_id, key, status) VALUES ($1, $2, $3)`, [req.tenantId, `${req.idempotencyKey}#body`, body]);
       }
       const { rows } = await client.query(`SELECT state, version, data, owner_id FROM ${this.s}.ghk_aggregates WHERE tenant_id = $1 AND aggregate_type = $2 AND id = $3 FOR UPDATE`, [req.tenantId, aggregateType, req.aggregateId]);
       // BOLA: another owner's aggregate does not exist for this caller (404, not 403: its existence is not revealed).
@@ -231,6 +246,29 @@ export class CommandService {
    */
   async list(tenantId: string, aggregateType: string, filters: Record<string, string> = {}, page = 1, size = 20, caller?: Caller): Promise<ListResult> {
     if (caller) authorize(CONTRACTS[aggregateType]?.list, caller, `${aggregateType}.list`);
+    return this.items(tenantId, aggregateType, filters, page, size, caller);
+  }
+
+  /**
+   * A named query of the features (3.8.0 PD-05), GET <route>/queries/<name>: the list with the query's own roles. A
+   * By<Field> query requires that filter (422). An unknown name is not found.
+   */
+  async query(tenantId: string, aggregateType: string, name: string, filters: Record<string, string> = {}, page = 1, size = 20, caller?: Caller): Promise<ListResult> {
+    const key = name.replace(/-/g, '_');
+    const op = CONTRACTS[aggregateType]?.queries?.[key];
+    if (!op) throw new NotFoundError(`${aggregateType} has no query ${name}`);
+    if (caller) authorize(op, caller, `${aggregateType}.${key}`);
+    if (op.by && !filters[op.by]) throw new PayloadValidationError([{ field: op.by, rule: 'required', message: `${op.by} is required` }]);
+    return this.items(tenantId, aggregateType, filters, page, size, caller);
+  }
+
+  /** Every live aggregate of a type, in every tenant: what a scheduled command runs on (runtime/scheduler.ts). */
+  async scheduledTargets(aggregateType: string): Promise<{ tenantId: string; id: string }[]> {
+    const { rows } = await this.pool.query(`SELECT tenant_id, id FROM ${this.s}.ghk_aggregates WHERE aggregate_type = $1 AND NOT deleted ORDER BY tenant_id, id`, [aggregateType]);
+    return rows.map(r => ({ tenantId: r.tenant_id, id: r.id }));
+  }
+
+  private async items(tenantId: string, aggregateType: string, filters: Record<string, string>, page: number, size: number, caller?: Caller): Promise<ListResult> {
     const p = Math.max(1, Math.floor(page) || 1);
     const n = Math.min(200, Math.max(1, Math.floor(size) || 20));
     const where = ['tenant_id = $1', 'aggregate_type = $2', 'NOT deleted'];
