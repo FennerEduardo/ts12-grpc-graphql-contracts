@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node dist/src/main",
+    "start": "node --env-file-if-exists=.env dist/src/main",
     "build": "tsc -p tsconfig.build.json",
-    "test": "jest && cucumber-js",
-    "test:integration": "jest -c jest.integration.config.js --runInBand"
+    "test": "jest && node --env-file-if-exists=.env node_modules/@cucumber/cucumber/bin/cucumber.js",
+    "test:integration": "node --env-file-if-exists=.env node_modules/jest/bin/jest.js -c jest.integration.config.js --runInBand"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

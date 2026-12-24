@@ -81,7 +81,7 @@ export interface ListResult {
 
 const FIELD = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** Fields that are secrets: never stored in the read model. */
-const SECRET = /^(password|password_confirmation|current_password|new_password|passwd|secret|token|api_key|apikey)$/i;
+const SECRET = /^(password|password_?confirmation|current_?password|new_?password|passwd|secret|token|api_?key)$/i;
 /** Fields whose name starts with _ are the service's own (a password hash): never written by a command, never read. */
 const visible = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).filter(([k]) => !k.startsWith('_')));
 const parseData = (text: unknown): Record<string, unknown> => {

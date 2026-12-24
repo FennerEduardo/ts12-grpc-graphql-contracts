@@ -123,7 +123,7 @@ const SCALES: Record<string, number> = {"BIF":0,"CLP":0,"DJF":0,"GNF":0,"ISK":0,
 const MONEY_TEXT = /^-?\d{1,18}(\.\d+)?$/;
 /** The currency of a payload's money fields: its currency field, else GHK_DEFAULT_CURRENCY. */
 const currencyOf = (payload: Record<string, unknown>) =>
-  String(["currency","moneda","currency_code"].map(k => payload[k]).find(v => typeof v === 'string' && v) ?? process.env.GHK_DEFAULT_CURRENCY ?? '').toUpperCase();
+  String(["currency","moneda","divisa","currency_code","currencyCode","Currency","Moneda","Divisa","CurrencyCode"].map(k => payload[k]).find(v => typeof v === 'string' && v) ?? process.env.GHK_DEFAULT_CURRENCY ?? '').toUpperCase();
 const scaleOf = (currency: string) => SCALES[currency] ?? 2;
 
 /** The money fields with exactly the decimals of their currency ("1250.5" COP → "1250.50"), once they are valid. */
@@ -163,6 +163,7 @@ export function fieldErrors(op: OperationContract | undefined, payload: Record<s
       else if (name === 'enum' && !param.split(',').includes(String(v))) fail(name, `must be one of ${param}`);
       // Money (K-03): a decimal amount as text, never a float, with at most the decimals of its currency.
       else if (name === 'money' && !(typeof v === 'string' && MONEY_TEXT.test(v) && (v.split('.')[1] ?? '').length <= scaleOf(currencyOf(payload)))) fail(name, `must be an amount as text with at most ${scaleOf(currencyOf(payload))} decimals, e.g. "1250.00"`);
+      else if (name === 'unsigned' && String(v).trim().startsWith('-')) fail(name, 'must not be negative');
       else if (name === 'currency' && !(typeof v === 'string' && /^[A-Z]{3}$/.test(v))) fail(name, 'must be an ISO 4217 currency code, e.g. "COP"');
     }
   }

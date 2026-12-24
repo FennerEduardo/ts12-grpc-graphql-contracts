@@ -1,7 +1,7 @@
 {
-  "$schema": "https://unpkg.com/gherkin-ai@3.8/schemas/state/inventory.schema.json",
+  "$schema": "https://unpkg.com/gherkin-ai@3.9/schemas/state/inventory.schema.json",
   "version": "2",
-  "cliVersion": "3.8.0",
+  "cliVersion": "3.9.0",
   "features": {
     "features/non_rest_contracts.feature": {
       "checksum": "01a9d516a9d9070f02bb124a599ca3295bc1461dd69de02636ae59af2ec23999",
@@ -9,7 +9,7 @@
         "contracts/non-rest-contracts/ADR-CompilacionEImplementacionDeContratosGRpcYGraphQlEnGherkinAi.md": "934ee417709b28040eac04a61b9f726c36e13f4b5ce0cd1036b5999d9ccf9385",
         "contracts/non-rest-contracts/openapi.json": "8542938ef6347a0e176b80a3413176e3299d262647208b1e6707e72119338c4c",
         "openapi.json": "842d0a75157ed5190da3b5ae9d26425f63f8eea4c076416e863e77c7e5b88c83",
-        "contracts.ts": "d6d26250f0d009876703bf740788c68594212c8fd37c052155a00b1093e8e9f3",
+        "contracts.ts": "0199cea5e83653c8f28fb2f5d8154142901e234b1ef0470374ef9dd19430172e",
         "contracts/non-rest-contracts/asyncapi.json": "c57dddb35260fe01a7f5d0d59e9f377d250aadd29d4c8e930e145a59ae824887",
         "asyncapi.json": "d4aa7275192deff8d5258208ce2691278a0ac8a18bd2740a7308d600c8dedffa",
         "contracts/buf.yaml": "bda68586bbdf808b33c348d4c11029efaedf23a94b5e078208337606e24cd1ce",
@@ -51,9 +51,9 @@
     {
       "filePath": "contracts.ts",
       "type": "contract",
-      "checksum": "d6d26250f0d009876703bf740788c68594212c8fd37c052155a00b1093e8e9f3",
+      "checksum": "0199cea5e83653c8f28fb2f5d8154142901e234b1ef0470374ef9dd19430172e",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-11T01:42:50.070Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "contracts/buf.yaml",
@@ -114,9 +114,9 @@
     {
       "filePath": "docker-compose.yml",
       "type": "config",
-      "checksum": "1d2fc560297b0bbe55f446e3cc86e4bd14bc7e3d70d5164f22c0e6591ee23346",
+      "checksum": "b084124c8ce55db05ba6243877d84b3aa57bcd8b0d7d1b06c863744168f45e8e",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-11T01:42:50.070Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "Dockerfile",
@@ -163,9 +163,9 @@
     {
       "filePath": "package.json",
       "type": "config",
-      "checksum": "f1ed1f990ce25a7128dccf46a7ad232bbdba9d7d5121e9c28a864db88dc4ccbd",
+      "checksum": "f81e9bce6e73ca2c5ba6b2bb220d8d6b2756c92743faca89b5d4fb17c66474a8",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-11T01:42:50.070Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "prisma/schema.prisma",
@@ -177,9 +177,9 @@
     {
       "filePath": "prompts/non-rest-contracts/brief.md",
       "type": "prompt",
-      "checksum": "b3e53006104bf6054c00776b06763aaa34867f18dcaa29c532475fce5d72203b",
+      "checksum": "691eccadada772cb35e9ca00f3c09be4c044239c5cdffeafa4a1a7074a68bb69",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-16T03:44:26.873Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "seed.sql",
@@ -282,16 +282,16 @@
     {
       "filePath": "src/runtime/command-service.ts",
       "type": "test",
-      "checksum": "d61070872d1d2e7f719c3d4c4df602025d1cc46e37feadba2ebde839bcf484de",
+      "checksum": "b2a0f6f3069f46f93b240d8d8f843ed1c31e288a8c21eefc6a74933d378a1c2a",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-17T15:05:44.836Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "src/runtime/contract.ts",
       "type": "test",
-      "checksum": "5839e6bbabd46e9f471f0b98c6817e60ec31b4e4faaa9f11c72c28fca44dfdc1",
+      "checksum": "15e63f8632ff398fa5f73cdba1907b20f78bf8eb4a02fa8376343678f928ea0a",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-17T15:05:44.836Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "src/runtime/inbox-consumer.ts",
@@ -387,9 +387,9 @@
     {
       "filePath": "test/integration/runtime.int-spec.ts",
       "type": "test",
-      "checksum": "786cb4f069e7740b70bbca49544285a5a153c4bfd0db9b27925af69b906d0c6a",
+      "checksum": "ce9ff0014fc4f06bd2da25c90713f6cc6159be875585bdf6bdba62812c242908",
       "feature": "features/non_rest_contracts.feature",
-      "generatedAt": "2026-12-17T15:05:44.836Z"
+      "generatedAt": "2026-12-24T15:21:56.307Z"
     },
     {
       "filePath": "test/steps/compilacion-e-implementacion-de-contratos-g-rpc-y-graph-ql-en-gherkin-ai.steps.ts",
